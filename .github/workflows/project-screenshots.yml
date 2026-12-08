@@ -1,0 +1,48 @@
+name: Project screenshots
+on:
+  push:
+    paths: [".github/workflows/project-screenshots.yml"]
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  shoot:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with: { node-version: 22 }
+      - name: Take screenshots
+        run: |
+          mkdir -p /tmp/shots assets/img/projects
+          cd /tmp/shots && npm init -y >/dev/null && npm i playwright@1 sharp@0 >/dev/null && npx playwright install --with-deps chromium >/dev/null
+          cat > shoot.mjs <<'JS'
+          import { chromium } from "playwright";
+          import sharp from "sharp";
+          const sites = [
+            ["kalata", "https://kalata-three.vercel.app/"],
+            ["wepay", "https://wepay-one.vercel.app/"],
+            ["agriflow", "https://agriflow-ai-wheat.vercel.app/"],
+            ["kalulu-vision", "https://kalulu-vision-website.vercel.app/"],
+          ];
+          const out = process.env.GITHUB_WORKSPACE + "/assets/img/projects";
+          const b = await chromium.launch();
+          for (const [name, url] of sites) {
+            const p = await b.newPage({ viewport: { width: 1280, height: 800 }, deviceScaleFactor: 1 });
+            const r = await p.goto(url, { waitUntil: "networkidle", timeout: 60000 }).catch((e) => console.log(name, e.message));
+            await p.waitForTimeout(2500);
+            console.log(name, r?.status(), p.url(), await p.title());
+            const png = await p.screenshot();
+            await sharp(png).resize(960, 600).webp({ quality: 78 }).toFile(`${out}/${name}.webp`);
+            await p.close();
+          }
+          await b.close();
+          JS
+          node shoot.mjs
+      - name: Commit
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add assets/img/projects
+          git commit -m "Add live screenshots of deployed projects" || echo "no changes"
+          git push
