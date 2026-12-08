@@ -370,6 +370,10 @@ main:focus { outline: none; }
 .proj-open::before { content: ""; position: absolute; inset: 0; } /* whole card clickable */
 .proj-open:hover::after { transform: translate(3px, -3px); }
 .proj-open:focus-visible { outline: none; }
+.proj-actions { margin-top: auto; display: flex; flex-wrap: wrap; align-items: center; gap: 12px 22px; padding-top: 14px; }
+.proj-actions .proj-open { margin-top: 0; }
+.proj-live { z-index: 2; } /* sits above the whole-card case-study link */
+.proj-live:focus-visible { outline: 2px solid var(--focus); outline-offset: 3px; }
 .proj:has(.proj-open:focus-visible) { outline: 2px solid var(--focus); outline-offset: 3px; }
 
 @media (min-width: 700px) { .proj-grid { grid-template-columns: repeat(2, minmax(0, 1fr)); } }
